@@ -1,0 +1,20 @@
+name: Docker startup
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/docker-startup.yml"
+      - "bin/entry_point.sh"
+      - "bin/test-docker-startup.sh"
+      - "docker-compose*.yml"
+      - "Gemfile*"
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bin/test-docker-startup.sh
