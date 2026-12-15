@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+# Run after `bundle exec jekyll build`: bundle exec bin/check-publication-dois
+require "bibtex"
+require "nokogiri"
+require "uri"
+
+# Publisher-deposited Crossref records for the three historical collisions.
+# Inspect any record at https://api.crossref.org/works/<DOI>.
+verified = {
+  "DBLP:conf/ecir/FerraraPT25"   => "10.1007/978-3-031-88720-8_42",
+  "DBLP:conf/ecir/PaciniCMTAF25" => "10.1007/978-3-031-88711-6_9",
+  "DBLP:conf/ecir/YangTLMMOM25"  => "10.1007/978-3-031-88708-6_6",
+  "DBLP:conf/ecir/FaggioliFPT25" => "10.1007/978-3-031-88711-6_13",
+  "DBLP:conf/ecir/MacAvaneyMT25" => "10.1007/978-3-031-88714-7_22",
+  "DBLP:conf/ecir/PezzutiMT25"   => "10.1007/978-3-031-88714-7_45",
+  "10.1007/978-3-031-56060-6_23" => "10.1007/978-3-031-56060-6_23",
+  "10.1007/978-3-031-56069-9_27" => "10.1007/978-3-031-56069-9_27",
+  "10.1007/978-3-031-56060-6_8"  => "10.1007/978-3-031-56060-6_8",
+  "neural-prf"                   => "10.1145/3471158.3472250",
+  "pyterrier1"                   => "10.1145/3409256.3409829",
+}
+
+bib = BibTeX.open("_bibliography/papers.bib").entries
+page = Nokogiri::HTML(File.read(ARGV.fetch(0, "_site/publications/index.html")))
+rows = page.css(".publications .title").map(&:parent).to_h { |row| [row["id"], row] }
+abort "Missing verified publications" unless (verified.keys - bib.keys).empty?
+count = 0
+
+bib.each do |key, entry|
+  row = rows.fetch(key)
+  raw = entry[:doi].to_s.strip.gsub('\_', "_")
+  doi = raw.match?(%r{\Ahttps?://}i) ? URI.parse(raw).path.delete_prefix("/") : raw
+  abort "#{key}: expected #{verified[key]}, got #{doi}" if verified.key?(key) && verified[key] != doi
+
+  hrefs = row.css(".links a").select { |link| link.text.strip == "DOI" }.map { |link| link["href"] }
+  expected = doi.empty? ? [] : ["https://doi.org/#{doi}"]
+  abort "#{key}: expected #{expected.inspect}, got #{hrefs.inspect}" unless hrefs == expected
+
+  row.css(".badges [data-doi]").each do |badge|
+    abort "#{key}: incorrect badge DOI #{badge['data-doi']}" if doi.empty? || badge["data-doi"] != doi
+  end
+  dimensions = row.at_css(".__dimensions_badge_embed__")
+  if dimensions && entry[:dimensions].to_s == "true" && !doi.empty? && dimensions["data-doi"] != doi
+    abort "#{key}: Dimensions badge missing DOI #{doi}"
+  end
+  count += hrefs.size
+end
+
+puts "Checked #{bib.size} publications, #{count} DOI buttons, and #{verified.size} verified collision records."
