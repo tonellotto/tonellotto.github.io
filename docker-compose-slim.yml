@@ -2,6 +2,8 @@
 services:
   jekyll:
     image: amirpourmand/al-folio:slim
+    # Use the startup script from the bind mount, even with a prebuilt image.
+    command: ["/bin/bash", "/srv/jekyll/bin/entry_point.sh"]
     #build: .
     ports:
       - 8080:8080

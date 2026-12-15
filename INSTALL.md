@@ -57,6 +57,8 @@ $ docker compose up
 
 Note that when you run it for the first time, it will download a docker image of size 400MB or so. To see the template running, open your browser and go to `http://localhost:8080`. You should see a copy of the theme's demo website.
 
+Docker startup uses your local `Gemfile.lock` without rewriting it. If you change dependencies, update the lockfile with Bundler and run `docker compose up --build` so the image contains the locked gems.
+
 Now, feel free to customize the theme however you like (don't forget to change the name!). Also, your changes should be automatically rendered in real-time (or maybe after a few seconds).
 
 > Beta: You can also use the slimmed docker image with a size below 100MBs and exact same functionality. Just use `docker compose -f docker-compose-slim.yml up`

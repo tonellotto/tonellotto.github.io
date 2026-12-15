@@ -2,6 +2,8 @@
 services:
   jekyll:
     image: amirpourmand/al-folio:v0.14.0
+    # Use the startup script from the bind mount, even with a prebuilt image.
+    command: ["/bin/bash", "/srv/jekyll/bin/entry_point.sh"]
     build: .
     # uncomment these if you are having this issue with the build:
     # /usr/local/bundle/gems/jekyll-4.3.4/lib/jekyll/site.rb:509:in `initialize': Permission denied @ rb_sysopen - /srv/jekyll/.jekyll-cache/.gitignore (Errno::EACCES)
